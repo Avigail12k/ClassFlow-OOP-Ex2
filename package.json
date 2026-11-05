@@ -1,0 +1,27 @@
+{
+  "name": "classflow-oop-ex2",
+  "version": "1.0.0",
+  "description": "ClassFlow is a proposed web-based teaching tool designed to improve classroom interaction and simplify teaching activities for students and lecturers.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Avigail12k/ClassFlow-OOP-Ex2.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Avigail12k/ClassFlow-OOP-Ex2/issues"
+  },
+  "homepage": "https://github.com/Avigail12k/ClassFlow-OOP-Ex2#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
