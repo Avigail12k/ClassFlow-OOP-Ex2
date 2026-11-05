@@ -1,7 +1,4 @@
 # ClassFlow-OOP-Ex2
-Web-based teaching tool - OOP Assignment 2
-# ClassFlow — Web-Based Teaching Tool
-
 ## Project Overview
 ClassFlow is a proposed web-based teaching tool designed to improve classroom interaction and simplify teaching activities for students and lecturers.
 
