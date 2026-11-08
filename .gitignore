@@ -10,3 +10,4 @@ target/
 
 # Other generated files
 *.class
+classflow-error.log

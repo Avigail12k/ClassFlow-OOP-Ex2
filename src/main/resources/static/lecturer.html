@@ -3,8 +3,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
     <title>ClassFlow - Lecturer</title>
+
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -22,7 +24,9 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
 
-        h1 { color: #2854a1; }
+        h1 {
+            color: #2854a1;
+        }
 
         button {
             background: #2854a1;
@@ -41,9 +45,12 @@
             justify-content: center;
         }
 
-        #status { margin-top: 15px; }
+        #status {
+            margin-top: 15px;
+        }
     </style>
 </head>
+
 <body>
 <div class="container">
     <h1>ClassFlow</h1>
@@ -66,31 +73,63 @@
     const sessionId = "OOP101-LESSON1";
     const qrContainer = document.getElementById("qrCode");
     const status = document.getElementById("status");
+    const generateButton =
+        document.getElementById("generateButton");
+
     let refreshTimer = null;
 
     async function generateQR() {
         try {
+            // Get a CSRF token from Spring Security
+            const csrfResponse = await fetch("/csrf", {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+
+            if (!csrfResponse.ok) {
+                throw new Error("Failed to obtain CSRF token");
+            }
+
+            const csrf = await csrfResponse.json();
+
+            // Request a temporary attendance token
             const response = await fetch(
                 "/api/sessions/" +
-                encodeURIComponent(sessionId) + "/token",
-                { method: "POST" }
+                    encodeURIComponent(sessionId) +
+                    "/token",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        [csrf.headerName]: csrf.token
+                    }
+                }
             );
 
             if (!response.ok) {
-                throw new Error("Cannot generate token");
+                throw new Error(
+                    "Token request failed: " + response.status
+                );
             }
 
             const token = await response.text();
 
+            // Use the current website address
+            const attendanceUrl = new URL(
+                "/student.html",
+                window.location.origin
+            );
 
-const attendanceUrl = new URL(
-    "/student.html",
-    window.location.origin
-);
-
-            attendanceUrl.searchParams.set("token", token);
+            attendanceUrl.searchParams.set(
+                "token",
+                token
+            );
 
             qrContainer.replaceChildren();
+
+            if (typeof QRCode === "undefined") {
+                throw new Error("QR library failed to load");
+            }
 
             new QRCode(qrContainer, {
                 text: attendanceUrl.toString(),
@@ -101,18 +140,41 @@ const attendanceUrl = new URL(
             status.textContent =
                 "QR active - refreshes every 25 seconds.";
 
+            status.style.color = "green";
+
+            return true;
+
         } catch (error) {
+            console.error(error);
+
+            qrContainer.replaceChildren();
+
             status.textContent =
-                "Unable to generate attendance QR.";
+                "Unable to generate attendance QR: " +
+                error.message;
+
+            status.style.color = "red";
+
+            return false;
         }
     }
 
-    document.getElementById("generateButton")
-        .addEventListener("click", async () => {
+    generateButton.addEventListener(
+        "click",
+        async () => {
             clearInterval(refreshTimer);
-            await generateQR();
-            refreshTimer = setInterval(generateQR, 25000);
-        });
+            refreshTimer = null;
+
+            const success = await generateQR();
+
+            if (success) {
+                refreshTimer = setInterval(
+                    generateQR,
+                    25000
+                );
+            }
+        }
+    );
 </script>
 </body>
 </html>

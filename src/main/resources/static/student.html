@@ -3,8 +3,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>ClassFlow - Student Attendance</title>
+
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -22,7 +25,9 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
         }
 
-        h1 { color: #2854a1; }
+        h1 {
+            color: #2854a1;
+        }
 
         input {
             width: 90%;
@@ -43,16 +48,24 @@
             font-size: 16px;
         }
 
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         #result {
             margin-top: 20px;
             font-weight: bold;
         }
     </style>
 </head>
+
 <body>
+
 <div class="container">
     <h1>ClassFlow</h1>
     <h2>Student Attendance</h2>
+
     <p>Enter your student ID to mark attendance.</p>
 
     <form id="attendanceForm">
@@ -60,65 +73,125 @@
                 type="text"
                 id="studentId"
                 placeholder="Student ID"
+                maxlength="9"
+                inputmode="numeric"
                 required
         >
-        <button type="submit">Mark Attendance</button>
+
+        <button type="submit" id="submitButton">
+            Mark Attendance
+        </button>
     </form>
 
     <p id="result" role="status" aria-live="polite"></p>
 </div>
 
 <script>
-    document.getElementById("attendanceForm")
-        .addEventListener("submit", async function(event) {
+    const attendanceForm =
+        document.getElementById("attendanceForm");
+
+    const result =
+        document.getElementById("result");
+
+    const submitButton =
+        document.getElementById("submitButton");
+
+    attendanceForm.addEventListener(
+        "submit",
+        async function(event) {
+
             event.preventDefault();
 
-            const result = document.getElementById("result");
             const studentId =
-                document.getElementById("studentId").value.trim();
+                document.getElementById("studentId")
+                    .value.trim();
 
             const token = new URLSearchParams(
                 window.location.search
             ).get("token");
 
+            result.style.color = "black";
             result.textContent = "Submitting attendance...";
 
             if (!token) {
-                result.textContent = "Missing attendance QR code.";
+                result.textContent =
+                    "Missing attendance QR code.";
+                result.style.color = "red";
                 return;
             }
 
-            const params = new URLSearchParams({
-                studentId: studentId,
-                token: token
-            });
+            if (!/^[0-9]{9}$/.test(studentId)) {
+                result.textContent =
+                    "Student ID must contain 9 digits.";
+                result.style.color = "red";
+                return;
+            }
+
+            submitButton.disabled = true;
 
             try {
+                // Obtain a CSRF token
+                const csrfResponse = await fetch("/csrf", {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                });
+
+                if (!csrfResponse.ok) {
+                    throw new Error(
+                        "Cannot obtain security token"
+                    );
+                }
+
+                const csrf = await csrfResponse.json();
+
+                // Prepare attendance data
+                const params = new URLSearchParams({
+                    studentId: studentId,
+                    token: token
+                });
+
+                // Send attendance to Spring Boot
                 const response = await fetch(
                     "/api/attendance/check-in",
                     {
                         method: "POST",
+                        credentials: "same-origin",
                         headers: {
                             "Content-Type":
-                                "application/x-www-form-urlencoded"
+                                "application/x-www-form-urlencoded",
+                            [csrf.headerName]: csrf.token
                         },
                         body: params.toString()
                     }
                 );
 
                 const message = await response.text();
+
                 result.textContent =
-                    message || "No response from server.";
+                    message || (
+                        response.ok
+                            ? "Attendance submitted."
+                            : "Attendance registration failed."
+                    );
 
                 result.style.color =
                     response.ok ? "green" : "red";
 
             } catch (error) {
+                console.error(error);
+
                 result.textContent =
-                    "Could not connect to the server.";
+                    "Could not submit attendance: " +
+                    error.message;
+
                 result.style.color = "red";
+
+            } finally {
+                submitButton.disabled = false;
             }
-        });
+        }
+    );
 </script>
+
 </body>
 </html>
