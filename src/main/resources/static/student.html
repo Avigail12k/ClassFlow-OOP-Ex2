@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassFlow - Student Attendance</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            max-width: 450px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 { color: #2854a1; }
+
+        input {
+            width: 90%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #2854a1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>ClassFlow</h1>
+    <h2>Student Attendance</h2>
+    <p>Enter your details to mark attendance.</p>
+
+    <form id="attendanceForm">
+        <input type="text" id="studentId"
+               placeholder="Student ID" required>
+
+        <input type="text" id="sessionId"
+               placeholder="Session ID" required>
+
+        <button type="submit">Mark Attendance</button>
+    </form>
+
+    <p id="result" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+    document.getElementById("attendanceForm")
+        .addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const studentId =
+                document.getElementById("studentId").value.trim();
+
+            const sessionId =
+                document.getElementById("sessionId").value.trim();
+
+            const result = document.getElementById("result");
+            result.textContent = "Submitting attendance...";
+
+            const params = new URLSearchParams({
+                studentId: studentId,
+                sessionId: sessionId
+            });
+
+            try {
+                const response = await fetch(
+                    "/api/attendance/check-in",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type":
+                                "application/x-www-form-urlencoded"
+                        },
+                        body: params.toString()
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Server error");
+                }
+
+                const message = await response.text();
+                result.textContent = message;
+
+            } catch (error) {
+                result.textContent =
+                    "Could not connect to the server.";
+            }
+        });
+</script>
+</body>
+</html>
