@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClassFlow - Lecturer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            background: white;
+            max-width: 550px;
+            margin: auto;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 { color: #2854a1; }
+
+        button {
+            background: #2854a1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            cursor: pointer;
+        }
+
+        #qrCode {
+            margin: 25px auto;
+            min-height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #status { margin-top: 15px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>ClassFlow</h1>
+    <h2>Lecturer Dashboard</h2>
+
+    <p>Course: Object Oriented Programming</p>
+    <p>Session: OOP101-LESSON1</p>
+
+    <button id="generateButton">
+        Generate Attendance QR
+    </button>
+
+    <div id="qrCode"></div>
+    <p id="status" role="status"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+    const sessionId = "OOP101-LESSON1";
+    const qrContainer = document.getElementById("qrCode");
+    const status = document.getElementById("status");
+    let refreshTimer = null;
+
+    async function generateQR() {
+        try {
+            const response = await fetch(
+                "/api/sessions/" +
+                encodeURIComponent(sessionId) + "/token",
+                { method: "POST" }
+            );
+
+            if (!response.ok) {
+                throw new Error("Cannot generate token");
+            }
+
+            const token = await response.text();
+
+
+const attendanceUrl = new URL(
+    "/student.html",
+    window.location.origin
+);
+
+            attendanceUrl.searchParams.set("token", token);
+
+            qrContainer.replaceChildren();
+
+            new QRCode(qrContainer, {
+                text: attendanceUrl.toString(),
+                width: 200,
+                height: 200
+            });
+
+            status.textContent =
+                "QR active - refreshes every 25 seconds.";
+
+        } catch (error) {
+            status.textContent =
+                "Unable to generate attendance QR.";
+        }
+    }
+
+    document.getElementById("generateButton")
+        .addEventListener("click", async () => {
+            clearInterval(refreshTimer);
+            await generateQR();
+            refreshTimer = setInterval(generateQR, 25000);
+        });
+</script>
+</body>
+</html>

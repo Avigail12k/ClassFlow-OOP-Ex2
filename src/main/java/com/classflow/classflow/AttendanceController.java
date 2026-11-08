@@ -9,15 +9,26 @@ import java.util.List;
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
+    private final AttendanceTokenService tokenService;
 
-    public AttendanceController(AttendanceService attendanceService) {
+    public AttendanceController(
+            AttendanceService attendanceService,
+            AttendanceTokenService tokenService) {
+
         this.attendanceService = attendanceService;
+        this.tokenService = tokenService;
     }
 
     @PostMapping("/check-in")
     public String markAttendance(
             @RequestParam String studentId,
-            @RequestParam String sessionId) {
+            @RequestParam String token) {
+
+        String sessionId = tokenService.validateToken(token);
+
+        if (sessionId == null) {
+            return "Invalid or expired attendance QR code.";
+        }
 
         boolean success = attendanceService.markAttendance(
                 studentId, sessionId
@@ -27,7 +38,7 @@ public class AttendanceController {
             return "Attendance registered successfully!";
         }
 
-        return "Attendance registration failed or already exists.";
+        return "Attendance registration failed.";
     }
 
     @GetMapping("/{sessionId}")

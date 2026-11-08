@@ -53,15 +53,15 @@
 <div class="container">
     <h1>ClassFlow</h1>
     <h2>Student Attendance</h2>
-    <p>Enter your details to mark attendance.</p>
+    <p>Enter your student ID to mark attendance.</p>
 
     <form id="attendanceForm">
-        <input type="text" id="studentId"
-               placeholder="Student ID" required>
-
-        <input type="text" id="sessionId"
-               placeholder="Session ID" required>
-
+        <input
+                type="text"
+                id="studentId"
+                placeholder="Student ID"
+                required
+        >
         <button type="submit">Mark Attendance</button>
     </form>
 
@@ -73,18 +73,24 @@
         .addEventListener("submit", async function(event) {
             event.preventDefault();
 
+            const result = document.getElementById("result");
             const studentId =
                 document.getElementById("studentId").value.trim();
 
-            const sessionId =
-                document.getElementById("sessionId").value.trim();
+            const token = new URLSearchParams(
+                window.location.search
+            ).get("token");
 
-            const result = document.getElementById("result");
             result.textContent = "Submitting attendance...";
+
+            if (!token) {
+                result.textContent = "Missing attendance QR code.";
+                return;
+            }
 
             const params = new URLSearchParams({
                 studentId: studentId,
-                sessionId: sessionId
+                token: token
             });
 
             try {
@@ -100,16 +106,17 @@
                     }
                 );
 
-                if (!response.ok) {
-                    throw new Error("Server error");
-                }
-
                 const message = await response.text();
-                result.textContent = message;
+                result.textContent =
+                    message || "No response from server.";
+
+                result.style.color =
+                    response.ok ? "green" : "red";
 
             } catch (error) {
                 result.textContent =
                     "Could not connect to the server.";
+                result.style.color = "red";
             }
         });
 </script>
