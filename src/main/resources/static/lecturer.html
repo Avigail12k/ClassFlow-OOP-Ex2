@@ -84,6 +84,36 @@
     <p id="status" role="status">
         Attendance has not started.
     </p>
+
+    <hr style="margin-top: 30px;">
+
+    <h3>Attendance Records</h3>
+
+    <button id="viewAttendanceButton" type="button">
+        View Attendance
+    </button>
+
+    <button id="exportAttendanceButton" type="button">
+        Export to Excel (CSV)
+    </button>
+
+    <p id="attendanceMessage" role="status"></p>
+
+    <div style="overflow-x: auto;">
+        <table id="attendanceTable"
+               style="width:100%; margin-top:20px; border-collapse:collapse;"
+               border="1">
+            <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Session ID</th>
+                <th>Check-in Time</th>
+            </tr>
+            </thead>
+            <tbody id="attendanceTableBody"></tbody>
+        </table>
+    </div>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -270,6 +300,66 @@
         "click",
         startAttendance
     );
+
+const attendanceTableBody =
+    document.getElementById("attendanceTableBody");
+
+const attendanceMessage =
+    document.getElementById("attendanceMessage");
+
+const attendanceApiUrl =
+    "/api/attendance/" + encodeURIComponent(sessionId);
+
+document.getElementById("viewAttendanceButton")
+    .addEventListener("click", async () => {
+        attendanceMessage.textContent = "Loading attendance...";
+        attendanceTableBody.replaceChildren();
+
+        try {
+            const response = await fetch(attendanceApiUrl, {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to load attendance");
+            }
+
+            const records = await response.json();
+
+            for (const record of records) {
+                const row = document.createElement("tr");
+
+                for (const value of [
+                    record.studentId,
+                    record.sessionId,
+                    record.checkInTime
+                ]) {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "";
+                    cell.style.padding = "8px";
+                    row.appendChild(cell);
+                }
+
+                attendanceTableBody.appendChild(row);
+            }
+
+            attendanceMessage.textContent =
+                records.length === 0
+                    ? "No attendance records yet."
+                    : records.length + " attendance record(s) found.";
+
+        } catch (error) {
+            console.error(error);
+            attendanceMessage.textContent = error.message;
+        }
+    });
+
+document.getElementById("exportAttendanceButton")
+    .addEventListener("click", () => {
+        window.location.href = attendanceApiUrl + "?format=csv";
+    });
+
 </script>
 </body>
 </html>
