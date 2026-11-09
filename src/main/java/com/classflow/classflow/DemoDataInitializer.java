@@ -43,8 +43,9 @@ public class DemoDataInitializer implements CommandLineRunner {
         );
 
         sessionService.addSession(session);
-        sessionService.openAttendance(sessionId);
 
+        // Attendance starts only when the lecturer opens it.
         System.out.println("ClassFlow demo data initialized!");
     }
 }
+
