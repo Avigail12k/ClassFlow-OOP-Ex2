@@ -3,8 +3,8 @@ package com.classflow.classflow;
 
 public class Student {
 
-    private String studentId;
-    private String name;
+    private final String studentId;
+    private final String name;
 
     public Student(String studentId, String name) {
         this.studentId = studentId;

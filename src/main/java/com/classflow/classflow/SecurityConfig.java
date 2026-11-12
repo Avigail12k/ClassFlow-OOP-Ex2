@@ -28,11 +28,14 @@ public class SecurityConfig {
                                 "/csrf",
                                 "/api/attendance/check-in"
                         ).permitAll()
+
                         .requestMatchers(
                                 "/lecturer.html",
                                 "/api/sessions/**",
-                                "/api/attendance/*"
+                                "/api/attendance/*",
+                                "/api/students/import"
                         ).hasRole("LECTURER")
+
                         .anyRequest().denyAll()
                 )
                 .formLogin(form -> form.permitAll());

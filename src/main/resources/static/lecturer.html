@@ -87,6 +87,26 @@
 
     <hr style="margin-top: 30px;">
 
+    <hr style="margin-top: 30px;">
+
+    <h3>Import Students</h3>
+
+    <p>Upload a CSV file with these columns:
+        studentId,name,courseId
+    </p>
+
+    <input
+            type="file"
+            id="studentsCsvFile"
+            accept=".csv,text/csv"
+    >
+
+    <button id="importStudentsButton" type="button">
+        Import Students (CSV)
+    </button>
+
+    <p id="importStudentsMessage" role="status"></p>
+
     <h3>Attendance Records</h3>
 
     <button id="viewAttendanceButton" type="button">
@@ -358,6 +378,75 @@ document.getElementById("viewAttendanceButton")
 document.getElementById("exportAttendanceButton")
     .addEventListener("click", () => {
         window.location.href = attendanceApiUrl + "?format=csv";
+    });
+
+document.getElementById("importStudentsButton")
+    .addEventListener("click", async () => {
+
+        const fileInput =
+            document.getElementById("studentsCsvFile");
+
+        const message =
+            document.getElementById("importStudentsMessage");
+
+        if (!fileInput.files.length) {
+            message.textContent =
+                "Please select a CSV file.";
+            return;
+        }
+
+        const file = fileInput.files[0];
+
+        if (file.size > 1024 * 1024) {
+            message.textContent =
+                "CSV file must be smaller than 1 MB.";
+            return;
+        }
+
+        message.textContent = "Importing students...";
+
+        try {
+            const csrfResponse = await fetch("/csrf", {
+                credentials: "same-origin"
+            });
+
+            if (!csrfResponse.ok) {
+                throw new Error("Could not get CSRF token.");
+            }
+
+            const csrf = await csrfResponse.json();
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const response = await fetch("/api/students/import", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    [csrf.headerName]: csrf.token
+                },
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText);
+            }
+
+            const result = await response.json();
+
+            message.textContent =
+                "Imported: " + result.imported +
+                " | Skipped: " + result.skipped +
+                (result.errors.length
+                    ? " | Errors: " + result.errors.join("; ")
+                    : "");
+
+        } catch (error) {
+            console.error(error);
+            message.textContent =
+                "Import failed: " + error.message;
+        }
     });
 
 </script>
