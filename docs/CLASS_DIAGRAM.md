@@ -2,19 +2,19 @@
 # ClassFlow — UML Class Diagram
 
 ## 1. Implemented System
-
+![ClassFlow UML Class Diagram](classflow_uml_class_diagram.png)
 This UML class diagram describes the main domain models,
 services, controllers, and their relationships in the
 implemented ClassFlow prototype.
 
-The application is developed using Java 21 and Spring Boot.
+The application uses Java 21 and Spring Boot.
 
 The diagram focuses on application-level classes.
 Spring framework infrastructure is omitted for clarity.
 
-Some collection types are simplified to Map and List
-to keep the diagram readable. Their full generic types
-are defined in the Java source code.
+Collection types are simplified in the diagram to improve
+readability. Their complete generic types are available
+in the Java source code.
 
 ```mermaid
 classDiagram
@@ -109,7 +109,6 @@ classDiagram
     }
 
     class ImportResult {
-        <<record>>
         +int imported
         +int skipped
         +List errors
@@ -187,14 +186,14 @@ classDiagram
 
 Represents a student in the system.
 
-The student ID and name are stored as private,
-final fields. Public getter methods provide
-read-only access to these values.
+The student ID and name are stored in private,
+final fields. Getter methods provide read-only
+access to the student's data.
 
 **Attendance**
 
-Represents an attendance record for a student
-in a specific class session.
+Represents an attendance registration for a
+student in a specific class session.
 
 Each record includes:
 - Student ID
@@ -205,18 +204,18 @@ Each record includes:
 
 Represents an individual class meeting.
 
-Each session includes:
+Each session contains:
 - Unique session ID
 - Course ID and course name
 - Start and end times
 - Attendance status
 - Attendance deadline
 
-A session can open an attendance registration
-window for 90 seconds.
+The attendance registration window is open
+for 90 seconds.
 
-The server checks the attendance deadline
-before accepting a registration.
+The server validates the attendance deadline
+before accepting registrations.
 
 ### 2.2 Services
 
@@ -224,19 +223,23 @@ before accepting a registration.
 
 Manages students and course enrollments.
 
-It validates Israeli student IDs, prevents
-duplicate student records, and checks whether
-a student is enrolled in a particular course.
+Responsibilities:
+- Adding students
+- Validating Israeli student IDs
+- Preventing duplicate student records
+- Enrolling students in courses
+- Checking course enrollment
 
 **AttendanceService**
 
-Implements the main attendance business rules.
+Implements the attendance registration rules.
 
-Before registering attendance, it verifies:
+Before registering attendance, it checks:
+
 1. The student's Israeli ID is valid.
-2. The session exists.
+2. The requested session exists.
 3. The student is enrolled in the course.
-4. Attendance registration is currently open.
+4. The attendance window is open.
 5. The student has not already registered
    for the same session.
 
@@ -246,156 +249,155 @@ Attendance records are stored in memory.
 
 Manages multiple class sessions.
 
-It supports:
-- Adding a new session
-- Retrieving a session
-- Opening attendance
-- Closing attendance
+Responsibilities:
+- Adding sessions
+- Retrieving sessions
+- Opening attendance registration
+- Closing attendance registration
 - Checking attendance status
 
-Each session has its own identifier, allowing
-students to register attendance separately
-for different lessons.
+Each session has a unique identifier.
+
+A student can register for different sessions
+of the same course without being treated
+as a duplicate.
 
 **AttendanceTokenService**
 
-Generates and validates temporary QR tokens.
+Generates and validates QR attendance tokens.
 
 Tokens:
 - Are generated using SecureRandom
-- Are valid for 30 seconds
+- Remain valid for 30 seconds
 - Are associated with a specific session
-- Are rejected when expired
+- Are rejected after expiration
 - Are rejected when attendance is closed
 
-The service uses the private inner class
-TokenData to associate a token with a
-session ID and expiration time.
+TokenData is a private inner class containing
+the session ID and expiration timestamp.
+
+Expired tokens are not automatically removed
+from the in-memory collection.
 
 **StudentCsvImportService**
 
-Imports students from a CSV file.
+Imports student records from CSV files.
 
-The required columns are:
+The expected header is:
 
-studentId,name,courseId
+`studentId,name,courseId`
 
-The service validates each row, handles
-duplicate enrollments, and returns an
-ImportResult containing:
+The service validates rows, checks for duplicate
+enrollments, and reports errors.
+
+The ImportResult record contains:
 - Number of imported records
 - Number of skipped records
 - Validation errors
 
-The current parser supports simple,
-comma-separated CSV files.
+The CSV parser supports simple comma-separated
+files without advanced quoting features.
 
 ### 2.3 Controllers
 
 **AttendanceController**
 
-Provides HTTP endpoints for:
-- Student attendance check-in
+Provides endpoints for:
+- Registering attendance
 - Viewing attendance records
-- Exporting attendance records as CSV
+- Exporting attendance records to CSV
 
-Successful check-in returns HTTP 200.
+Successful attendance registration returns
+HTTP 200.
 
-Invalid or expired tokens and failed
-registrations return HTTP 400.
+Invalid tokens and unsuccessful registrations
+return HTTP 400.
 
 **ClassSessionController**
 
 Provides endpoints for:
-- Retrieving a session
-- Creating a new session
+- Retrieving session details
+- Creating a new class session
 - Starting attendance registration
 - Generating temporary QR tokens
 
-The createSession operation generates
-a unique session identifier using UUID.
+The createSession method uses UUID to generate
+a unique session ID.
 
-Newly created sessions are associated
-with the demonstration course OOP101.
+New sessions are currently associated with
+the demonstration course OOP101.
 
 **StudentImportController**
 
-Receives student CSV uploads from the
-lecturer interface.
+Receives student CSV uploads from the lecturer.
 
-It:
+The controller:
 - Rejects empty files
 - Rejects files larger than 1 MB
-- Reads CSV content using UTF-8
-- Delegates validation and import to
-  StudentCsvImportService
-- Returns import results or error responses
+- Reads uploaded content using UTF-8
+- Delegates import to StudentCsvImportService
+- Returns import results or error messages
 
-Lecturer-only endpoint access is controlled
-by Spring Security configuration.
+Spring Security restricts the import endpoint
+to authorized lecturer access.
 
 ### 2.4 Supporting Components
 
 **IsraeliIdValidator**
 
-Provides a reusable method for validating
-Israeli identification numbers.
+Provides reusable Israeli ID validation.
 
 **DemoDataInitializer**
 
-Creates the demonstration student and
-initial class session when the application
-starts.
+Creates demonstration data when the
+application starts.
 
-The default demonstration session is:
+The initial session is:
 
-OOP101-LESSON1
+`OOP101-LESSON1`
 
 Additional sessions can be created through
 the lecturer dashboard.
 
 ## 3. Relationships and OOP Design
 
-The diagram includes:
-
-**Aggregation**
+### Aggregation
 
 StudentRegistry manages Student objects.
 
-AttendanceService stores Attendance records.
+AttendanceService stores Attendance objects.
 
-ClassSessionService manages ClassSession
-objects.
+ClassSessionService manages ClassSession objects.
 
-**Composition**
+### Composition
 
-AttendanceTokenService contains private
+AttendanceTokenService contains the internal
 TokenData objects used for temporary tokens.
 
-**Dependency and Association**
+### Dependencies
 
-Controllers depend on services.
+Controllers use services to perform operations.
 
 Services collaborate to validate students,
 manage sessions, and register attendance.
 
-Spring Boot provides constructor-based
-dependency injection for these components.
+The implementation uses constructor-based
+dependency injection provided by Spring.
 
-The architecture separates:
+### Architecture Layers
+
+The application separates:
 - HTTP request handling
-- Business rules
-- Domain objects
+- Business logic
+- Domain models
 - In-memory data storage
 
-This separation improves modularity,
-testability, and maintainability.
+This supports modularity and testing.
 
 ## 4. Planned Extensions
 
-The following components are designed
-but are not implemented in the current
-working prototype:
+The following components are planned but
+not implemented in the current prototype:
 
 - Comment
 - FeedbackService
@@ -408,106 +410,101 @@ working prototype:
 - LectureSummaryService
 - HomeworkReviewService
 
-These planned components support:
+These components support four additional
+features:
 
 1. Student comments and suggestions
 2. Classroom polls
-3. AI-assisted lecture summaries
-4. LLM-assisted homework review
-   and comparison
+3. AI-generated lecture summaries
+4. LLM-assisted homework review and comparison
 
-Their proposed workflows, APIs, and
-testing approaches are documented in
-the relevant design documents.
+Their proposed designs are documented
+separately in the project documentation.
 
-They are intentionally separated from
-the implemented class diagram.
+The class diagram above represents the
+implemented system rather than presenting
+planned features as completed functionality.
 
 ## 5. Design Principles
 
-The ClassFlow design aims to follow:
-
 **Encapsulation**
 
-Domain fields are private and accessed
-through public methods.
+Domain fields are private and exposed
+through controlled public methods.
 
 **Single Responsibility Principle**
 
-Each component has a focused role.
+Different classes have focused roles.
 
 For example:
-- StudentRegistry manages enrollments.
+- StudentRegistry manages enrollment.
 - AttendanceService manages attendance rules.
 - AttendanceTokenService manages QR tokens.
 
 **Separation of Concerns**
 
-Controllers handle HTTP requests,
-services implement business logic,
-and models represent domain information.
+Controllers handle HTTP requests.
+
+Services implement business rules.
+
+Domain classes represent system entities.
 
 **Dependency Injection**
 
-Spring provides dependencies through
-constructors instead of requiring
-controllers to create services directly.
+Spring provides service dependencies
+through constructors.
 
 **Modularity**
 
-The separation between models, services,
-and controllers allows additional features
-to be designed independently.
+Features are organized into separate
+components to support future extensions.
 
 **KISS**
 
-The prototype uses a focused architecture
-with in-memory storage and a simple
-smartphone-accessible web interface.
+The demonstration prototype uses a relatively
+simple architecture with in-memory storage.
 
 ## 6. Current Limitations
 
-The implemented system has the
-following limitations:
+The implemented prototype has several
+limitations:
 
 - Data is stored in memory and is lost
-  when the application restarts.
-- Newly created sessions are not stored
-  in a persistent database.
-- The lecturer interface does not yet
-  reload the complete session list
-  after a page refresh.
-- The create-session demo currently
-  uses the fixed course OOP101.
-- A QR link can be forwarded to
-  another person; physical proximity
-  is not independently verified.
-- Expired tokens are rejected but are
-  not automatically removed from memory.
-- The CSV parser supports basic
-  comma-separated values, not all
-  advanced CSV quoting conventions.
-- AI summaries, homework review,
-  comments, and polls are documented
-  design extensions, not working features.
-
-These limitations are appropriate to
-discuss when presenting the prototype
-and explaining possible future improvements.
+  when the server restarts.
+- Class sessions are not persisted in a database.
+- The lecturer interface does not reload
+  previously created sessions after a page refresh.
+- New sessions currently use the fixed
+  course ID OOP101.
+- A QR link can be forwarded to another person.
+- Physical proximity is not independently verified.
+- Expired tokens are rejected but remain
+  in memory until the application restarts.
+- Advanced CSV quoting is not supported.
+- Student IDs with leading zeros may be
+  displayed incorrectly by spreadsheet programs.
+- Comments, polls, AI lecture summaries,
+  and LLM homework review are currently
+  design extensions rather than working features.
 
 ## 7. Summary
 
-The implemented ClassFlow prototype
-demonstrates a modular object-oriented
-design for classroom attendance management.
+The ClassFlow prototype demonstrates an
+object-oriented architecture for classroom
+attendance management.
 
-It supports multiple class sessions,
-student enrollment management, QR-based
-attendance registration, duplicate
-prevention, attendance reporting,
-and CSV import/export.
+The implemented system supports:
+- Multiple class sessions
+- Student enrollment management
+- QR-based attendance registration
+- Attendance windows and token expiration
+- Duplicate attendance prevention
+- Attendance reports
+- CSV import and export
 
-The UML class diagram documents the
-implemented components and their
-dependencies while distinguishing them
-from planned future functionality.
+The UML diagram documents the relationships
+between the implemented domain models,
+services, and controllers.
+
+Planned functionality is documented
+separately from the working prototype.
