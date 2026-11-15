@@ -2,7 +2,7 @@
 # ClassFlow — UML Sequence Diagram
 
 ## 1. QR-Based Attendance Registration
-
+![ClassFlow UML Sequence Diagram](classflow_sequence_diagram.png)
 This sequence diagram describes the attendance registration workflow implemented in the ClassFlow prototype.
 
 It illustrates how the lecturer opens attendance registration, how temporary QR tokens are generated, and how students submit attendance requests.
