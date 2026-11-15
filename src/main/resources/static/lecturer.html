@@ -21,7 +21,7 @@
             margin: auto;
             padding: 30px;
             border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         }
 
         h1 {
@@ -34,6 +34,7 @@
             border: none;
             border-radius: 8px;
             padding: 14px 22px;
+            margin: 5px;
             cursor: pointer;
             font-size: 16px;
         }
@@ -41,6 +42,14 @@
         button:disabled {
             opacity: 0.6;
             cursor: not-allowed;
+        }
+
+        select {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            max-width: 100%;
+            margin: 10px;
         }
 
         #countdown {
@@ -62,18 +71,66 @@
             margin-top: 15px;
             font-weight: bold;
         }
+
+        .session-info {
+            overflow-wrap: anywhere;
+            color: #444;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
     </style>
 </head>
 
 <body>
 <div class="container">
+
     <h1>ClassFlow</h1>
     <h2>Lecturer Dashboard</h2>
 
     <p>Course: Object Oriented Programming</p>
-    <p>Session: OOP101-LESSON1</p>
 
-    <button id="startButton">
+    <hr>
+
+    <h3>Session Management</h3>
+
+    <button id="createSessionButton" type="button">
+        Create New Session
+    </button>
+
+    <p id="createSessionMessage" role="status"></p>
+
+    <label for="sessionSelect">
+        Select Session:
+    </label>
+
+    <select id="sessionSelect">
+        <option value="OOP101-LESSON1">
+            Demo Session - Lesson 1
+        </option>
+    </select>
+
+    <p class="session-info">
+        Current Session:
+        <strong id="currentSessionId">
+            OOP101-LESSON1
+        </strong>
+    </p>
+
+    <hr>
+
+    <h3>Attendance Registration</h3>
+
+    <button id="startButton" type="button">
         Start Attendance
     </button>
 
@@ -85,14 +142,13 @@
         Attendance has not started.
     </p>
 
-    <hr style="margin-top: 30px;">
-
-    <hr style="margin-top: 30px;">
+    <hr>
 
     <h3>Import Students</h3>
 
-    <p>Upload a CSV file with these columns:
-        studentId,name,courseId
+    <p>
+        Upload a CSV file with these columns:
+        <strong>studentId,name,courseId</strong>
     </p>
 
     <input
@@ -107,6 +163,8 @@
 
     <p id="importStudentsMessage" role="status"></p>
 
+    <hr>
+
     <h3>Attendance Records</h3>
 
     <button id="viewAttendanceButton" type="button">
@@ -120,9 +178,7 @@
     <p id="attendanceMessage" role="status"></p>
 
     <div style="overflow-x: auto;">
-        <table id="attendanceTable"
-               style="width:100%; margin-top:20px; border-collapse:collapse;"
-               border="1">
+        <table id="attendanceTable">
             <thead>
             <tr>
                 <th>Student ID</th>
@@ -139,15 +195,46 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
-    const sessionId = "OOP101-LESSON1";
-    const startButton = document.getElementById("startButton");
-    const countdown = document.getElementById("countdown");
-    const qrContainer = document.getElementById("qrCode");
-    const status = document.getElementById("status");
+    const startButton =
+        document.getElementById("startButton");
+
+    const createSessionButton =
+        document.getElementById("createSessionButton");
+
+    const createSessionMessage =
+        document.getElementById("createSessionMessage");
+
+    const sessionSelect =
+        document.getElementById("sessionSelect");
+
+    const currentSessionId =
+        document.getElementById("currentSessionId");
+
+    const countdown =
+        document.getElementById("countdown");
+
+    const qrContainer =
+        document.getElementById("qrCode");
+
+    const status =
+        document.getElementById("status");
+
+    const attendanceTableBody =
+        document.getElementById("attendanceTableBody");
+
+    const attendanceMessage =
+        document.getElementById("attendanceMessage");
+
+    let sessionId = sessionSelect.value;
 
     let countdownTimer = null;
     let qrRefreshTimer = null;
     let deadline = null;
+
+    function getAttendanceApiUrl() {
+        return "/api/attendance/" +
+            encodeURIComponent(sessionId);
+    }
 
     async function getCsrfToken() {
         const response = await fetch("/csrf", {
@@ -156,7 +243,9 @@
         });
 
         if (!response.ok) {
-            throw new Error("Could not obtain security token");
+            throw new Error(
+                "Could not obtain security token"
+            );
         }
 
         return await response.json();
@@ -182,6 +271,30 @@
         qrRefreshTimer = null;
     }
 
+    function clearAttendanceDisplay() {
+        attendanceTableBody.replaceChildren();
+        attendanceMessage.textContent = "";
+    }
+
+    function resetAttendanceScreen() {
+        stopTimers();
+
+        deadline = null;
+        countdown.textContent = "01:30";
+        qrContainer.replaceChildren();
+
+        status.textContent =
+            "Attendance has not started.";
+
+        status.style.color = "black";
+
+        startButton.disabled = false;
+        createSessionButton.disabled = false;
+        sessionSelect.disabled = false;
+
+        clearAttendanceDisplay();
+    }
+
     function finishAttendance() {
         stopTimers();
 
@@ -189,10 +302,14 @@
         countdown.textContent = "00:00";
         qrContainer.replaceChildren();
 
-        status.textContent = "Attendance window closed.";
+        status.textContent =
+            "Attendance window closed.";
+
         status.style.color = "red";
 
         startButton.disabled = false;
+        createSessionButton.disabled = false;
+        sessionSelect.disabled = false;
     }
 
     function updateCountdown() {
@@ -202,7 +319,9 @@
 
         const remaining = Math.max(
             0,
-            Math.ceil((deadline - Date.now()) / 1000)
+            Math.ceil(
+                (deadline - Date.now()) / 1000
+            )
         );
 
         const minutes = Math.floor(remaining / 60);
@@ -219,7 +338,8 @@
     }
 
     async function generateQR() {
-        if (deadline === null || Date.now() >= deadline) {
+        if (deadline === null ||
+            Date.now() >= deadline) {
             return;
         }
 
@@ -232,7 +352,8 @@
 
             if (!response.ok) {
                 throw new Error(
-                    "QR request failed: " + response.status
+                    "QR request failed: " +
+                    response.status
                 );
             }
 
@@ -243,10 +364,15 @@
                 window.location.origin
             );
 
-            attendanceUrl.searchParams.set("token", token);
+            attendanceUrl.searchParams.set(
+                "token",
+                token
+            );
 
             if (typeof QRCode === "undefined") {
-                throw new Error("QR library not available");
+                throw new Error(
+                    "QR library not available"
+                );
             }
 
             qrContainer.replaceChildren();
@@ -259,6 +385,7 @@
 
             status.textContent =
                 "Attendance is open. Scan the QR code.";
+
             status.style.color = "green";
 
         } catch (error) {
@@ -273,7 +400,12 @@
 
     async function startAttendance() {
         startButton.disabled = true;
-        status.textContent = "Starting attendance...";
+        createSessionButton.disabled = true;
+        sessionSelect.disabled = true;
+
+        status.textContent =
+            "Starting attendance...";
+
         status.style.color = "black";
 
         try {
@@ -285,8 +417,10 @@
 
             if (!response.ok) {
                 const message = await response.text();
+
                 throw new Error(
-                    message || "Could not start attendance"
+                    message ||
+                    "Could not start attendance"
                 );
             }
 
@@ -312,143 +446,241 @@
 
             status.textContent = error.message;
             status.style.color = "red";
+
             startButton.disabled = false;
+            createSessionButton.disabled = false;
+            sessionSelect.disabled = false;
         }
     }
+
+    async function createSession() {
+        createSessionButton.disabled = true;
+
+        createSessionMessage.textContent =
+            "Creating new session...";
+
+        try {
+            const response = await sendProtectedPost(
+                "/api/sessions/create"
+            );
+
+            if (!response.ok) {
+                const errorText = await response.text();
+
+                throw new Error(
+                    errorText ||
+                    "Could not create session"
+                );
+            }
+
+            const newSessionId =
+                (await response.text()).trim();
+
+            if (!newSessionId) {
+                throw new Error(
+                    "Server returned an empty session ID"
+                );
+            }
+
+            const option =
+                document.createElement("option");
+
+            option.value = newSessionId;
+            option.textContent =
+                "New Session - " + newSessionId;
+
+            sessionSelect.appendChild(option);
+            sessionSelect.value = newSessionId;
+
+            sessionId = newSessionId;
+
+            currentSessionId.textContent = sessionId;
+
+            resetAttendanceScreen();
+
+            createSessionMessage.textContent =
+                "New session created successfully!";
+
+            createSessionMessage.style.color = "green";
+
+        } catch (error) {
+            console.error(error);
+
+            createSessionMessage.textContent =
+                error.message;
+
+            createSessionMessage.style.color = "red";
+
+        } finally {
+            createSessionButton.disabled = false;
+        }
+    }
+
+    createSessionButton.addEventListener(
+        "click",
+        createSession
+    );
+
+    sessionSelect.addEventListener(
+        "change",
+        () => {
+            sessionId = sessionSelect.value;
+
+            currentSessionId.textContent =
+                sessionId;
+
+            createSessionMessage.textContent = "";
+
+            resetAttendanceScreen();
+        }
+    );
 
     startButton.addEventListener(
         "click",
         startAttendance
     );
 
-const attendanceTableBody =
-    document.getElementById("attendanceTableBody");
+    document.getElementById("viewAttendanceButton")
+        .addEventListener("click", async () => {
 
-const attendanceMessage =
-    document.getElementById("attendanceMessage");
-
-const attendanceApiUrl =
-    "/api/attendance/" + encodeURIComponent(sessionId);
-
-document.getElementById("viewAttendanceButton")
-    .addEventListener("click", async () => {
-        attendanceMessage.textContent = "Loading attendance...";
-        attendanceTableBody.replaceChildren();
-
-        try {
-            const response = await fetch(attendanceApiUrl, {
-                credentials: "same-origin",
-                cache: "no-store"
-            });
-
-            if (!response.ok) {
-                throw new Error("Unable to load attendance");
-            }
-
-            const records = await response.json();
-
-            for (const record of records) {
-                const row = document.createElement("tr");
-
-                for (const value of [
-                    record.studentId,
-                    record.sessionId,
-                    record.checkInTime
-                ]) {
-                    const cell = document.createElement("td");
-                    cell.textContent = value ?? "";
-                    cell.style.padding = "8px";
-                    row.appendChild(cell);
-                }
-
-                attendanceTableBody.appendChild(row);
-            }
+            const requestedSessionId = sessionId;
 
             attendanceMessage.textContent =
-                records.length === 0
-                    ? "No attendance records yet."
-                    : records.length + " attendance record(s) found.";
+                "Loading attendance...";
 
-        } catch (error) {
-            console.error(error);
-            attendanceMessage.textContent = error.message;
-        }
-    });
+            attendanceTableBody.replaceChildren();
 
-document.getElementById("exportAttendanceButton")
-    .addEventListener("click", () => {
-        window.location.href = attendanceApiUrl + "?format=csv";
-    });
+            try {
+                const response = await fetch(
+                    getAttendanceApiUrl(),
+                    {
+                        credentials: "same-origin",
+                        cache: "no-store"
+                    }
+                );
 
-document.getElementById("importStudentsButton")
-    .addEventListener("click", async () => {
+                if (!response.ok) {
+                    throw new Error(
+                        "Unable to load attendance"
+                    );
+                }
 
-        const fileInput =
-            document.getElementById("studentsCsvFile");
+                const records = await response.json();
 
-        const message =
-            document.getElementById("importStudentsMessage");
+                if (requestedSessionId !== sessionId) {
+                    return;
+                }
 
-        if (!fileInput.files.length) {
-            message.textContent =
-                "Please select a CSV file.";
-            return;
-        }
+                for (const record of records) {
+                    const row =
+                        document.createElement("tr");
 
-        const file = fileInput.files[0];
+                    for (const value of [
+                        record.studentId,
+                        record.sessionId,
+                        record.checkInTime
+                    ]) {
+                        const cell =
+                            document.createElement("td");
 
-        if (file.size > 1024 * 1024) {
-            message.textContent =
-                "CSV file must be smaller than 1 MB.";
-            return;
-        }
+                        cell.textContent = value ?? "";
+                        row.appendChild(cell);
+                    }
 
-        message.textContent = "Importing students...";
+                    attendanceTableBody.appendChild(row);
+                }
 
-        try {
-            const csrfResponse = await fetch("/csrf", {
-                credentials: "same-origin"
-            });
+                attendanceMessage.textContent =
+                    records.length === 0
+                        ? "No attendance records yet."
+                        : records.length +
+                          " attendance record(s) found.";
 
-            if (!csrfResponse.ok) {
-                throw new Error("Could not get CSRF token.");
+            } catch (error) {
+                console.error(error);
+
+                if (requestedSessionId === sessionId) {
+                    attendanceMessage.textContent =
+                        error.message;
+                }
+            }
+        });
+
+    document.getElementById("exportAttendanceButton")
+        .addEventListener("click", () => {
+
+            window.location.href =
+                getAttendanceApiUrl() + "?format=csv";
+        });
+
+    document.getElementById("importStudentsButton")
+        .addEventListener("click", async () => {
+
+            const fileInput =
+                document.getElementById("studentsCsvFile");
+
+            const message =
+                document.getElementById("importStudentsMessage");
+
+            if (!fileInput.files.length) {
+                message.textContent =
+                    "Please select a CSV file.";
+                return;
             }
 
-            const csrf = await csrfResponse.json();
+            const file = fileInput.files[0];
 
-            const formData = new FormData();
-            formData.append("file", file);
-
-            const response = await fetch("/api/students/import", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    [csrf.headerName]: csrf.token
-                },
-                body: formData
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(errorText);
+            if (file.size > 1024 * 1024) {
+                message.textContent =
+                    "CSV file must be smaller than 1 MB.";
+                return;
             }
 
-            const result = await response.json();
-
             message.textContent =
-                "Imported: " + result.imported +
-                " | Skipped: " + result.skipped +
-                (result.errors.length
-                    ? " | Errors: " + result.errors.join("; ")
-                    : "");
+                "Importing students...";
 
-        } catch (error) {
-            console.error(error);
-            message.textContent =
-                "Import failed: " + error.message;
-        }
-    });
+            try {
+                const csrf = await getCsrfToken();
 
+                const formData = new FormData();
+                formData.append("file", file);
+
+                const response = await fetch(
+                    "/api/students/import",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            [csrf.headerName]: csrf.token
+                        },
+                        body: formData
+                    }
+                );
+
+                if (!response.ok) {
+                    const errorText =
+                        await response.text();
+
+                    throw new Error(errorText);
+                }
+
+                const result = await response.json();
+
+                message.textContent =
+                    "Imported: " + result.imported +
+                    " | Skipped: " + result.skipped +
+                    (result.errors.length
+                        ? " | Errors: " +
+                          result.errors.join("; ")
+                        : "");
+
+            } catch (error) {
+                console.error(error);
+
+                message.textContent =
+                    "Import failed: " + error.message;
+            }
+        });
 </script>
 </body>
 </html>

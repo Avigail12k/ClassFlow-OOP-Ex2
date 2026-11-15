@@ -4,6 +4,9 @@ package com.classflow.classflow;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/sessions")
 public class ClassSessionController {
@@ -35,6 +38,33 @@ public class ClassSessionController {
                         + " - Attendance open: "
                         + session.isAttendanceOpen()
         );
+    }
+
+    @PostMapping("/create")
+    public ResponseEntity<String> createSession() {
+
+        String sessionId = "OOP101-"
+                + UUID.randomUUID();
+
+        LocalDateTime start = LocalDateTime.now();
+        LocalDateTime end = start.plusHours(2);
+
+        ClassSession session = new ClassSession(
+                sessionId,
+                "OOP101",
+                "Object Oriented Programming",
+                start,
+                end
+        );
+
+        boolean created = sessionService.addSession(session);
+
+        if (!created) {
+            return ResponseEntity.internalServerError()
+                    .body("Could not create session.");
+        }
+
+        return ResponseEntity.ok(sessionId);
     }
 
     @PostMapping("/{sessionId}/start")
