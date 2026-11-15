@@ -23,9 +23,9 @@ Its main capabilities are:
 - AI-assisted lecture video summarization.
 - LLM-based homework review and comparison.
 
-The working prototype prioritizes attendance management
-and student roster import. Other capabilities are included
-in the proposed system design.
+The working prototype prioritizes attendance management,
+student roster import, and creation of multiple class sessions.
+Other capabilities are included in the proposed system design.
 
 #### 1.3 Intended Users
 - Students attending courses.
@@ -79,11 +79,33 @@ Prototype status: Implemented for simple CSV files.
 
 #### FR-04: Attendance Session Management
 The lecturer shall be able to open an attendance
-registration window for a class session.
+registration window for a selected class session.
 
 The prototype shall use a 90-second registration window.
+The backend shall reject attendance registration after
+the window expires.
 
 Prototype status: Implemented.
+
+#### FR-15: Create and Select Class Sessions
+The authorized lecturer shall be able to create a new
+class session for the demonstration course OOP101.
+
+The backend shall generate a unique session identifier
+using UUID and associate the session with a start time,
+end time, course identifier, and course name.
+
+New sessions currently have a two-hour active period.
+The lecturer dashboard shall select a newly created
+session and use its ID for attendance registration,
+attendance viewing, and CSV export.
+
+Attendance records from different sessions shall remain
+separate; registering in one session shall not count as
+a duplicate registration in another session.
+
+Prototype status: Implemented. Session selection is
+browser-page-local and in-memory (see limitations).
 
 #### FR-05: QR-Based Attendance
 The system shall generate a QR code that allows students
@@ -257,6 +279,30 @@ Main Flow:
 4. The system validates and processes the records.
 5. The system displays import results.
 
+#### UC-09: Create and Select Class Session
+Actor: Lecturer
+
+Preconditions:
+- The lecturer is authenticated.
+
+Main Flow:
+1. The lecturer opens the lecturer dashboard.
+2. The lecturer selects Create New Session.
+3. The browser sends POST /api/sessions/create.
+4. The backend creates a new OOP101 session with a UUID.
+5. The server returns the new session identifier.
+6. The dashboard selects the new session.
+7. Attendance registration, viewing, and export use the
+   selected session identifier.
+
+Alternative Flows:
+- Unauthenticated request: access is denied.
+- Session creation failure: an error is displayed.
+- After page refresh, dynamically created session choices
+  may not be available in the dropdown.
+
+Status: Implemented.
+
 #### UC-04: Submit Feedback
 Actor: Student
 
@@ -287,12 +333,17 @@ A smartphone-accessible web page for attendance
 registration and future classroom interactions.
 
 #### 6.2 Lecturer Interface
-A protected web page for managing attendance,
-student roster import, and future teaching features.
+A protected web page for creating and selecting class
+sessions, managing attendance, importing student rosters,
+and supporting future teaching features.
 
 #### 6.3 Backend Interfaces
 The prototype uses HTTP endpoints for attendance,
-session management, security tokens, and student import.
+session creation and management, security tokens,
+and student import.
+
+POST /api/sessions/create creates a new OOP101 session
+and returns its unique identifier.
 
 #### 6.4 File Interfaces
 Student roster import:
@@ -324,7 +375,8 @@ in the current prototype.
 ### 8. Acceptance Criteria
 
 The attendance prototype is considered successful when:
-1. The lecturer can open an attendance session.
+1. The lecturer can create a new session and open its
+   attendance registration window.
 2. An enrolled student can register attendance.
 3. Invalid and expired tokens are rejected.
 4. Duplicate attendance registration is prevented.
@@ -333,6 +385,8 @@ The attendance prototype is considered successful when:
 7. Student roster CSV import works with valid records.
 8. Lecturer operations are access-controlled.
 9. Automated tests pass.
+10. Attendance from a newly created session is associated
+    with that session and not a previous session.
 
 The overall assignment deliverables additionally
 require software design documentation, UML diagrams,
@@ -340,11 +394,17 @@ a testing strategy, and a classroom demonstration.
 
 ### 9. Known Limitations
 
-- Student and attendance data are stored in memory.
-- Data may be lost when the application restarts.
+- Student, session, token, and attendance data are stored
+  in memory and are lost when the application restarts.
+- The lecturer dashboard does not reload the list of new
+  sessions after a browser page refresh.
+- Newly created sessions currently use course OOP101
+  and are active for two hours.
 - Student identity is not independently authenticated.
 - QR access alone cannot prove physical classroom presence.
 - CSV import supports only a simple comma-separated format.
+- Spreadsheet software may remove leading zeros from
+  student IDs displayed in exported CSV files.
 - Advanced AI/LLM capabilities are not implemented.
 - The prototype is not intended for production deployment
   with real student personal data.

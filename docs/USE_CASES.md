@@ -23,9 +23,9 @@ proposed system, participate in classroom activities.
 
 #### Lecturer
 
-A lecturer uses ClassFlow to manage attendance,
-import student rosters, access reports, and,
-in the proposed system, manage classroom
+A lecturer uses ClassFlow to create class sessions,
+manage attendance, import student rosters, access
+reports, and, in the proposed system, manage classroom
 interaction and AI-assisted teaching tools.
 
 #### External AI Provider
@@ -52,6 +52,8 @@ This actor is part of the proposed design only.
 | US-10 | Lecturer | As a lecturer, I want an AI-generated lecture summary so that recorded lessons are easier to review. | Design only |
 | US-11 | Student | As a student, I want an LLM-assisted homework review so that I can understand my mistakes. | Design only |
 | US-12 | Lecturer | As a lecturer, I want aggregated comparisons of homework submissions so that I can identify common learning difficulties. | Design only |
+| US-13 | Lecturer | As a lecturer, I want to create a new class session so that attendance can be recorded separately for each lesson. | Implemented |
+| US-14 | Lecturer | As a lecturer, I want to select a class session so that I can view and export attendance for the correct lesson. | Implemented |
 
 ---
 
@@ -110,20 +112,29 @@ during a limited period.
 **Preconditions:**
 - The lecturer is authenticated.
 - The class session exists and is active.
+- The lecturer has selected the appropriate session.
 
 **Main Success Flow:**
 
 1. The lecturer opens the lecturer dashboard.
-2. The lecturer clicks Start Attendance.
-3. The system validates the class session.
-4. The system opens a 90-second attendance window.
-5. The system generates a temporary QR token.
-6. The lecturer dashboard displays the QR code
+2. The lecturer selects a class session.
+3. The lecturer clicks Start Attendance.
+4. The system validates the class session.
+5. The system opens a 90-second attendance window.
+6. The system generates a temporary QR token.
+7. The lecturer dashboard displays the QR code
    and a countdown.
-7. The QR token is refreshed while attendance
+8. The QR token is refreshed while attendance
    registration remains open.
-8. The registration window expires.
-9. The backend rejects attendance after expiration.
+9. The registration window expires.
+10. The backend rejects attendance after expiration.
+
+**Alternative Flows:**
+
+- Unknown session: attendance cannot be opened.
+- Session outside its active period: request rejected.
+- Attendance already open: request rejected.
+- Unauthorized request: access denied.
 
 **Postconditions:**
 - Attendance registration becomes unavailable
@@ -145,20 +156,24 @@ and export them to a spreadsheet.
 **Main Success Flow:**
 
 1. The lecturer opens the dashboard.
-2. The lecturer selects View Attendance.
-3. The system retrieves attendance records
+2. The lecturer selects a class session.
+3. The lecturer selects View Attendance.
+4. The system retrieves attendance records
    for the selected session.
-4. The dashboard displays the records.
-5. The lecturer selects Export to Excel (CSV).
-6. The system generates a CSV report.
-7. The browser downloads the file.
-8. The lecturer opens the report using
+5. The dashboard displays the records.
+6. The lecturer selects Export to Excel (CSV).
+7. The system generates a CSV report for
+   the selected session.
+8. The browser downloads the file.
+9. The lecturer opens the report using
    spreadsheet software.
 
 **Alternative Flows:**
 - No attendance records: an empty list is displayed.
 - Invalid session: the request should be handled safely.
 - Unauthorized access: the request is rejected.
+- Spreadsheet software may remove leading zeros
+  when displaying student identifiers.
 
 **Postconditions:**
 - Attendance data remains unchanged.
@@ -336,6 +351,7 @@ on submitted homework.
 8. Authorized users receive the feedback.
 
 **Optional Comparison Flow:**
+
 1. The system selects authorized submissions.
 2. Identifiable information is minimized.
 3. The system generates aggregated comparisons.
@@ -351,56 +367,155 @@ on submitted homework.
 
 ---
 
-### 12. Requirements Traceability
+### 12. UC-09: Create and Select Class Session
+
+**Primary Actor:** Lecturer
+
+**Status:** Implemented
+
+**Goal:** Create a new class session and manage
+attendance separately for different lessons.
+
+**Preconditions:**
+- The lecturer is authenticated.
+- The lecturer dashboard is accessible.
+
+**Main Success Flow:**
+
+1. The lecturer opens the lecturer dashboard.
+2. The lecturer clicks Create New Session.
+3. The browser sends a protected POST request
+   to /api/sessions/create.
+4. ClassSessionController generates a unique
+   session identifier using UUID.
+5. A new ClassSession object is created for
+   the demonstration course OOP101.
+6. The session receives a start time and
+   an end time two hours later.
+7. ClassSessionService stores the session
+   in its in-memory session collection.
+8. The backend returns the new session ID.
+9. The lecturer dashboard adds the session
+   to its selection dropdown.
+10. The newly created session is selected.
+11. The lecturer may open attendance for
+    the selected session.
+12. Attendance records, attendance viewing,
+    and CSV export use the selected session ID.
+
+**Alternative Flows:**
+
+- Unauthorized request: access is denied.
+- Session creation fails: an error is displayed.
+- Session expires: attendance cannot be opened
+  outside its active time range.
+- Browser page refresh: dynamically created
+  session options are not restored automatically.
+- Server restart: in-memory sessions and
+  attendance records are lost.
+
+**Postconditions:**
+
+- A new class session exists in server memory.
+- The session has its own unique identifier.
+- Attendance is initially closed.
+- Attendance records are associated with
+  the new session ID.
+- Attendance registered for another session
+  does not count as a duplicate for this session.
+
+**Related Components:**
+
+- Lecturer Web Page
+- ClassSessionController
+- ClassSessionService
+- ClassSession
+- AttendanceService
+- AttendanceController
+
+---
+
+### 13. Requirements Traceability
 
 | Use Case | Related SRS Requirements |
 |---|---|
 | UC-01 Register Attendance | FR-01, FR-02, FR-05, FR-06, FR-07 |
-| UC-02 Open Attendance Session | FR-04, FR-05, FR-14 |
-| UC-03 View and Export Attendance | FR-08, FR-09, FR-14 |
+| UC-02 Open Attendance Session | FR-04, FR-05, FR-14, FR-15 |
+| UC-03 View and Export Attendance | FR-08, FR-09, FR-14, FR-15 |
 | UC-04 Import Student Roster | FR-01, FR-02, FR-03, FR-14 |
 | UC-05 Submit Feedback | FR-10 |
 | UC-06 Classroom Poll | FR-11 |
 | UC-07 Lecture Summary | FR-12 |
 | UC-08 Homework Review | FR-13 |
+| UC-09 Create and Select Class Session | FR-04, FR-14, FR-15 |
 
-### 13. Design Considerations
+### 14. Design Considerations
 
 #### Simplicity
+
 Students should complete common actions through
 a small number of straightforward steps.
 
+Lecturers can create a session and open attendance
+using a small number of dashboard actions.
+
 #### Security
+
 Lecturer operations must require authentication.
 Student access rules must be enforced independently
 of frontend controls.
 
 #### Privacy
+
 Sensitive student information must not be exposed
 to unauthorized users.
 
+The current demonstration uses synthetic student IDs.
+
 #### Reliability
+
 Invalid operations must not create inconsistent records.
 
+Attendance registration for a session must not affect
+attendance records associated with another session.
+
 #### Maintainability
+
 The implementation should follow separation
 of concerns between interfaces, controllers,
 services, and domain models.
 
+#### Session Lifecycle
+
+Each class meeting has its own session ID.
+
+The attendance window lasts 90 seconds.
+
+QR tokens expire after 30 seconds.
+
+New demonstration sessions are active for two hours.
+
+Session data is stored in memory and is not persistent.
+
 #### Transparency
+
 The project must clearly distinguish between
 implemented functionality and proposed designs.
 
-### 14. Conclusion
+### 15. Conclusion
 
 The use cases describe the core user interactions
 of the ClassFlow teaching system.
 
-The working prototype demonstrates attendance
-registration, lecturer reporting, CSV export,
-and student roster import.
+The working prototype demonstrates:
+- Class session creation and selection.
+- QR-based attendance registration.
+- Lecturer attendance reporting.
+- CSV attendance export.
+- Student roster import.
+- Duplicate attendance prevention.
 
-The broader design also covers classroom feedback,
+The broader design covers classroom feedback,
 polling, lecture summarization, and LLM-based
 homework review.
 
