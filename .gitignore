@@ -11,3 +11,7 @@ target/
 # Other generated files
 *.class
 classflow-error.log
+
+# Local review files
+ClassFlow-review.zip
+mermaid-diagram-2026-11-12-152209.png
