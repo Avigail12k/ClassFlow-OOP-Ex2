@@ -25,14 +25,15 @@ public class AttendanceController {
     }
 
     @PostMapping("/check-in")
-    public String markAttendance(
+    public ResponseEntity<String> markAttendance(
             @RequestParam String studentId,
             @RequestParam String token) {
 
         String sessionId = tokenService.validateToken(token);
 
         if (sessionId == null) {
-            return "Invalid or expired attendance QR code.";
+            return ResponseEntity.badRequest()
+                    .body("Invalid or expired attendance QR code.");
         }
 
         boolean success = attendanceService.markAttendance(
@@ -40,10 +41,13 @@ public class AttendanceController {
         );
 
         if (success) {
-            return "Attendance registered successfully!";
+            return ResponseEntity.ok(
+                    "Attendance registered successfully!"
+            );
         }
 
-        return "Attendance registration failed.";
+        return ResponseEntity.badRequest()
+                .body("Attendance registration failed.");
     }
 
     @GetMapping("/{sessionId}")

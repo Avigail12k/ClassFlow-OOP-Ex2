@@ -5,9 +5,9 @@ import java.time.LocalDateTime;
 
 public class Attendance {
 
-    private String studentId;
-    private String sessionId;
-    private LocalDateTime checkInTime;
+    private final String studentId;
+    private final String sessionId;
+    private final LocalDateTime checkInTime;
 
     public Attendance(String studentId, String sessionId) {
         this.studentId = studentId;
