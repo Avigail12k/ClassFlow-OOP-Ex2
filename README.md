@@ -334,7 +334,7 @@ including successful and failed requests.
 | [Technical Tools Report](docs/TECHNICAL_TOOLS_REPORT.md) | Technology selection and experimentation |
 | [Feedback and Polls Design](docs/FEEDBACK_POLLS_DESIGN.md) | Proposed student interaction features |
 | [AI and LLM Design](docs/AI_LLM_DESIGN.md) | Proposed lecture summary and homework review systems |
-
+| [Final Results and Conclusions](docs/FINAL_RESULTS.md) | Implementation results, testing outcomes, limitations, and conclusions |
 ## Object-Oriented Design Approach
 
 The project applies:
