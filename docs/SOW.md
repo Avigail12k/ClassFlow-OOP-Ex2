@@ -73,3 +73,39 @@ The implementation may use AI-assisted coding and existing software components.
 
 ### 8. Expected Outcome
 The expected outcome is a documented, object-oriented design for a classroom teaching application, accompanied by a working web-based prototype demonstrating its core functionality.
+
+### 9. Project Milestones
+
+1. Requirements analysis and project scope definition.
+2. Technology evaluation and architecture design.
+3. Attendance management prototype development.
+4. Student roster management and CSV integration.
+5. Classroom feedback and polling feature design.
+6. AI and LLM feature architecture design.
+7. UML diagrams, testing, and documentation.
+8. Final verification and classroom demonstration.
+
+### 10. Risks and Mitigation
+
+| Risk | Mitigation |
+|---|---|
+| Internet connection failure | Test the application before the demonstration and prepare screenshots as backup. |
+| Unauthorized attendance registration | Use short-lived QR tokens, server-side validation, and document the limitations of QR-based presence verification. |
+| Duplicate student registration | Validate student identifiers and detect existing course enrollments. |
+| Data loss after server restart | Use persistent storage in a future implementation or explicitly limit the current system to demonstration use. |
+| AI integration complexity | Define modular interfaces and present feasible designs without requiring full AI integration. |
+
+### 11. Acceptance Criteria
+
+The project will be considered ready for demonstration when:
+
+- The web application is accessible from a smartphone.
+- A lecturer can open an attendance session.
+- An enrolled student can register attendance using a valid QR code.
+- Duplicate attendance registration is rejected.
+- The lecturer can view and export attendance records.
+- Student roster CSV import works with valid input.
+- Invalid student data is handled appropriately.
+- Automated tests pass.
+- The required design documents and UML diagrams are completed.
+- The demonstration can be performed within ten minutes.
