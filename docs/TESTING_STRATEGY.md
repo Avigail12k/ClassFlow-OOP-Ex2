@@ -102,6 +102,12 @@ requirement has been tested.
 
 ### 5. Implemented Automated Tests
 
+The test suite currently contains 18 JUnit tests across
+four test classes: 5 token tests, 6 CSV import tests,
+6 attendance-service tests, and 1 application-context test.
+The latest suite was reported as passing locally after
+the AttendanceServiceTest was added.
+
 #### 5.1 AttendanceTokenService Tests
 
 The existing AttendanceTokenServiceTest
@@ -112,8 +118,8 @@ validation, and invalid-token handling.
 
 Status: Implemented and executed successfully.
 
-The exact test methods and assertions should
-be reviewed during final verification.
+These tests exercise the token service directly.
+More boundary and concurrency cases remain planned.
 
 #### 5.2 StudentCsvImportService Tests
 
@@ -141,6 +147,25 @@ can start with the required test configuration.
 
 Status: Implemented and executed successfully.
 
+#### 5.4 AttendanceService Tests
+
+The AttendanceServiceTest class adds six automated tests:
+
+| Test | Expected Result |
+|---|---|
+| Valid enrolled student | Attendance record is created once |
+| Duplicate check-in | Second registration is rejected and record count remains one |
+| Invalid student ID | Registration is rejected |
+| Student not enrolled in course | Registration is rejected |
+| Unknown session | Registration is rejected |
+| Attendance window closed | Registration is rejected |
+
+These are service-level unit tests using freshly created
+StudentRegistry and ClassSessionService instances.
+They do not exercise HTTP response handling or Spring Security.
+
+Status: Implemented; latest local Maven test run reported successful.
+
 ### 6. Manual Tests Already Performed
 
 | ID | Test Scenario | Observed Result |
@@ -156,6 +181,11 @@ Status: Implemented and executed successfully.
 | MT-09 | Import valid student CSV | Successful |
 | MT-10 | Reimport same CSV | Duplicate enrollments skipped |
 | MT-11 | Run public deployment | Successful |
+| MT-12 | Create new session in lecturer dashboard | Successful |
+| MT-13 | Check in from iPhone to newly created session | Successful |
+| MT-14 | Export attendance for new session | New session ID observed in CSV |
+| MT-15 | Submit expired QR token | Rejected with red error message |
+| MT-16 | Attempt duplicate check-in | Rejected with red error message |
 
 These results are based on manual observations
 during prototype development.
@@ -191,14 +221,19 @@ Planned tests:
 
 #### 7.4 AttendanceService
 
-Planned tests:
-- Valid attendance registration succeeds.
+**Implemented tests:**
+- Valid attendance registration succeeds and record fields are verified.
 - Invalid student ID is rejected.
 - Unknown session is rejected.
 - Unenrolled student is rejected.
 - Closed attendance window is rejected.
-- Duplicate attendance is rejected.
-- Attendance retrieval returns matching records.
+- Duplicate attendance is rejected and only one record remains.
+
+**Further planned tests:**
+- Multiple sessions return only matching records.
+- Attendance at the exact 90-second boundary.
+- Concurrent check-in attempts.
+- Student enrollment changing during a session.
 
 #### 7.5 ClassSession
 
@@ -265,6 +300,9 @@ Verify:
 
 Verify:
 - Lecturer authorization.
+- New session creation via POST /api/sessions/create.
+- New session ID is unique and associated with course OOP101.
+- Newly created session can open attendance.
 - Session opening.
 - Token generation.
 - Invalid session handling.
@@ -284,6 +322,9 @@ Verify:
 Important cases include:
 
 - Attendance submission after the 90-second deadline.
+- Creating multiple sessions and confirming unique session IDs.
+- Switching between sessions and verifying independent attendance lists.
+- Browser refresh after creating a session (known session-list limitation).
 - Attendance submission with an expired QR token.
 - Repeated attendance attempts by the same student.
 - Student not enrolled in the selected course.
@@ -425,6 +466,7 @@ Before the classroom demonstration:
 - The public application is accessible.
 - Lecturer login works.
 - Attendance can be opened.
+- Lecturer can create a new session and record attendance against its ID.
 - QR-based student registration works.
 - Duplicate attendance is rejected.
 - Attendance records can be viewed.
@@ -443,10 +485,10 @@ Before the classroom demonstration:
 | FR-01 Student Registration | StudentRegistry | Planned unit tests |
 | FR-02 Course Enrollment | StudentRegistry | Partially covered by import tests |
 | FR-03 Roster Import | StudentCsvImportService | Automated tests passed |
-| FR-04 Session Management | ClassSession | Manual tests completed |
+| FR-04 Session Management | ClassSession, ClassSessionService, ClassSessionController | New-session manual test passed; automated tests planned |
 | FR-05 QR Attendance | AttendanceTokenService | Automated and manual tests |
-| FR-06 Attendance Validation | AttendanceService | Manual tests, unit tests planned |
-| FR-07 Duplicate Attendance | AttendanceService | Further automated tests planned |
+| FR-06 Attendance Validation | AttendanceService | Six automated service tests plus manual checks |
+| FR-07 Duplicate Attendance | AttendanceService | Automated duplicate test passed; manual check passed |
 | FR-08 Attendance Reporting | AttendanceController | Manual tests completed |
 | FR-09 Attendance Export | AttendanceController | Manual tests completed |
 | FR-10 Feedback | Proposed components | Design only |
@@ -462,9 +504,10 @@ unit tests, manual integration checks, end-to-end
 workflow verification, and planned security testing.
 
 The implemented tests provide initial confidence
-in attendance-token behavior and CSV import rules.
+in attendance registration, token behavior, and CSV import rules.
 
-Additional tests are necessary before production use.
+Additional controller, authentication, boundary, and load tests
+are necessary before production use.
 
 The strategy connects system requirements to
 object-oriented classes and planned test cases,
